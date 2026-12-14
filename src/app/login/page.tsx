@@ -30,6 +30,7 @@ export default function LoginPage() {
   const [busy, setBusy] = useState(false);
   const [linkBusy, setLinkBusy] = useState(false);
   const [googleBusy, setGoogleBusy] = useState(false);
+  const [resetBusy, setResetBusy] = useState(false);
 
   const redirectTo = () => `${window.location.origin}/auth/callback`;
 
@@ -69,6 +70,19 @@ export default function LoginPage() {
     setLinkBusy(false);
     if (error) toast.error(error.message);
     else toast.success("Check your email for a sign-in link.");
+  }
+
+  // Sends a "reset your password" email. The link comes back through /auth/callback,
+  // which signs you in and forwards you to the page where you choose a new password.
+  async function forgotPassword() {
+    if (!email) return toast.error("Enter your email first.");
+    setResetBusy(true);
+    const { error } = await supabase.auth.resetPasswordForEmail(email, {
+      redirectTo: `${redirectTo()}?next=/reset-password`,
+    });
+    setResetBusy(false);
+    if (error) toast.error(error.message);
+    else toast.success("If that email has an account, a reset link is on its way.");
   }
 
   async function google() {
@@ -147,7 +161,19 @@ export default function LoginPage() {
                 value={email} onChange={(e) => setEmail(e.target.value)} />
             </div>
             <div className="grid gap-1.5">
-              <Label htmlFor="password">Password</Label>
+              <div className="flex items-center justify-between">
+                <Label htmlFor="password">Password</Label>
+                {mode === "signin" && (
+                  <button
+                    type="button"
+                    disabled={resetBusy}
+                    onClick={forgotPassword}
+                    className="cursor-pointer text-xs font-medium text-primary underline-offset-4 hover:underline disabled:cursor-wait disabled:opacity-60"
+                  >
+                    {resetBusy ? "Sending…" : "Forgot password?"}
+                  </button>
+                )}
+              </div>
               <Input id="password" type="password" required minLength={6}
                 autoComplete={mode === "signin" ? "current-password" : "new-password"}
                 value={password} onChange={(e) => setPassword(e.target.value)} />
